@@ -1,0 +1,27 @@
+[project]
+name = "instacut"
+version = "0.1.0"
+description = "Free alternative to cut.ai: cut silences and retakes from talking videos, edit by transcript, export."
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "av",
+    "numpy",
+    "onnxruntime",
+    "parakeet-mlx",
+    "pywebview>=6.2.1",
+]
+
+[project.scripts]
+instacut = "instacut.app:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["instacut"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

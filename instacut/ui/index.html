@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>instacut</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ 1. Start: pick a file ============ -->
+<section id="start" class="screen">
+  <div class="dropzone" id="dropzone">
+    <div class="drop-icon">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+    </div>
+    <h1>Drop a video to cut it</h1>
+    <p class="muted">Silences and retakes are found in about a second. Nothing leaves your Mac.</p>
+    <button class="btn primary" id="choose">Choose a video</button>
+    <p class="hint">.mov · .mp4 · .m4v</p>
+  </div>
+
+  <div class="working" id="working" hidden>
+    <div class="spinner"></div>
+    <h2 id="working-title">Cutting…</h2>
+    <p class="muted" id="working-sub">Listening for silences and retakes</p>
+  </div>
+
+  <p class="error" id="start-error" hidden></p>
+</section>
+
+<!-- ============ 2. Editor ============ -->
+<section id="editor" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">✂</span>
+      <span class="filename" id="filename"></span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="top-actions">
+      <button class="btn ghost icon" id="undo" title="Undo (⌘Z)" aria-label="Undo">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button class="btn ghost icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+      </button>
+      <button class="btn ghost" id="open-another">Open…</button>
+      <button class="btn primary" id="export">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+        Export
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="stage">
+      <div class="video-wrap">
+        <video id="video" playsinline preload="auto"></video>
+        <button class="big-play" id="big-play" aria-label="Play">
+          <svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="controls">
+        <button class="btn round" id="play" aria-label="Play or pause (Space)">
+          <svg class="i-play" viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" width="18" height="18"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+        </button>
+        <span class="time" id="time">0:00 / 0:00</span>
+        <div class="spacer"></div>
+        <div class="segmented" id="mode" role="tablist" aria-label="Preview">
+          <button data-v="edited" class="on">Edited</button>
+          <button data-v="original">Original</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <div class="row">
+          <span class="label">Pauses</span>
+          <div class="segmented small" id="pace" aria-label="How much pause to keep">
+            <button data-v="natural" title="Short breath between sentences">Natural</button>
+            <button data-v="fast" class="on" title="Tight cuts, almost no lead-in (default)">Fast</button>
+            <button data-v="faster" title="Cut right to the word">Faster</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="opt-silences" checked><span></span>Cut silences</label>
+          <label class="toggle"><input type="checkbox" id="opt-retakes" checked><span></span>Cut retakes</label>
+          <label class="toggle" title="Make speech a steady, loud-enough level. Applies to preview and export."><input type="checkbox" id="opt-normalize" checked><span></span>Normalize</label>
+        </div>
+      </div>
+      <div class="transcript" id="transcript"></div>
+      <div class="panel-foot muted">
+        Select words and press <kbd>⌫</kbd> to cut · click a pause to toggle it · <kbd>⌘Z</kbd> undo
+      </div>
+    </aside>
+  </main>
+
+  <footer class="timeline-wrap">
+    <canvas id="timeline"></canvas>
+  </footer>
+
+  <div class="selbar" id="selbar" hidden>
+    <button class="btn small danger" id="sel-cut">Cut <kbd>⌫</kbd></button>
+    <button class="btn small" id="sel-restore">Restore</button>
+    <button class="btn small ghost" id="sel-play">Play</button>
+  </div>
+</section>
+
+<!-- ============ 3. Export dialog ============ -->
+<div class="modal" id="modal" hidden>
+  <div class="card">
+    <div id="m-progress">
+      <h3>Exporting</h3>
+      <p class="muted" id="m-name"></p>
+      <div class="bar"><div id="m-bar"></div></div>
+      <p class="muted small" id="m-pct">0%</p>
+    </div>
+    <div id="m-done" hidden>
+      <div class="done-icon">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+      </div>
+      <h3>Exported</h3>
+      <p class="muted" id="m-done-name"></p>
+      <div class="actions">
+        <button class="btn" id="m-reveal">Show in Finder</button>
+        <button class="btn primary" id="m-close">Done</button>
+      </div>
+    </div>
+    <div id="m-error" hidden>
+      <h3>Export failed</h3>
+      <p class="error-text" id="m-error-text"></p>
+      <div class="actions"><button class="btn" id="m-error-close">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
