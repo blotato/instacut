@@ -1,5 +1,10 @@
 # instacut
 
+[![Opening a video in instacut and playing the cut version](demo.gif)](demo.mp4)
+
+A 1:38 video cut down to 47 seconds. It took less than a second, running
+locally on an M3 Max.
+
 **Free alternative to cut.ai.** Drop in a talking video. In about one second
 instacut removes the silences and the retakes and starts playing the result.
 Fix anything you want by editing the transcript, then export a new video.

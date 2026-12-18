@@ -6,5 +6,7 @@ __pycache__/
 *.mov
 *.mp4
 *.m4v
+# the README demo is the one exception
+!/demo.mp4
 # macOS folder settings
 .DS_Store
