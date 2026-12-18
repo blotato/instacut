@@ -91,3 +91,8 @@ For the 98-second example on an M3 Max:
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to work on instacut.
 - [AGENTS.md](AGENTS.md): notes for AI coding agents.
+
+## License
+
+[MIT](LICENSE). The two speech models have their own licenses, listed in
+[CONTRIBUTING.md](CONTRIBUTING.md#models-and-licences).

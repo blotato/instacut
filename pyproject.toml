@@ -3,6 +3,8 @@ name = "instacut"
 version = "0.1.0"
 description = "Free alternative to cut.ai: cut silences and retakes from talking videos, edit by transcript, export."
 requires-python = ">=3.10,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "av",
     "numpy",

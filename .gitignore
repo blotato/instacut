@@ -6,3 +6,5 @@ __pycache__/
 *.mov
 *.mp4
 *.m4v
+# macOS folder settings
+.DS_Store
