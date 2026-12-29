@@ -27,6 +27,7 @@ import onnxruntime as ort
 SR = 16000
 CHUNK = 512          # Silero v5 window at 16 kHz (32 ms)
 CONTEXT = 64         # Silero v5 prepends the last 64 samples of the previous chunk
+MIN_HOLE = 0.01      # fill missing sound longer than this (s); shorter is rounding in the timestamps
 FPS = 100            # feature frames per second for retake matching (10 ms hop)
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "silero_vad.onnx")
 ASR_MODEL = "mlx-community/parakeet-tdt-0.6b-v2"
@@ -98,8 +99,20 @@ def load_audio(path: str) -> tuple[np.ndarray, float]:
         if not c.streams.audio:
             raise ValueError("This video has no audio track, so there is nothing to listen to.")
         duration = (c.duration or 0) / av.time_base
+        begin = (c.start_time or 0) / av.time_base
         rs = av.AudioResampler(format="flt", layout="mono", rate=SR)
-        out = [r.to_ndarray()[0] for f in c.decode(c.streams.audio[0]) for r in rs.resample(f)]
+        out, end = [], begin
+        for f in c.decode(c.streams.audio[0]):
+            # Phones often start the sound a little after the picture, and a recorder can
+            # drop some. Put silence there, or every cut after it lands too early.
+            if f.time is not None:
+                if f.time - end > MIN_HOLE:
+                    out += [r.to_ndarray()[0] for r in rs.resample(None)]
+                    rs = av.AudioResampler(format="flt", layout="mono", rate=SR)
+                    have = sum(map(len, out))
+                    out.append(np.zeros(max(0, round((f.time - begin) * SR) - have), np.float32))
+                end = f.time + f.samples / f.sample_rate
+            out += [r.to_ndarray()[0] for r in rs.resample(f)]
         out += [r.to_ndarray()[0] for r in rs.resample(None)]
     audio = np.concatenate(out).astype(np.float32)
     return audio, max(duration, len(audio) / SR)

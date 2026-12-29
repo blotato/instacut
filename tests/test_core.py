@@ -5,7 +5,10 @@ and the speech model; they are skipped when either is missing.
 """
 import os
 import time
+from fractions import Fraction
 
+import av
+import numpy as np
 import pytest
 
 from instacut import core
@@ -46,6 +49,31 @@ def test_keep_ranges_cut_silence_and_retake():
 def test_keep_ranges_no_lead_in_by_default():
     before, _ = core.PACE_PAD[core.DEFAULT_PACE]
     assert before == 0.0
+
+
+def _clip(path, sound_at):
+    """A small video with a 0.2 s beep at each time in `sound_at`, and no sound packets in between."""
+    with av.open(str(path), "w") as c:
+        v, a = c.add_stream("mpeg4", rate=10), c.add_stream("pcm_s16le", rate=core.SR, layout="mono")
+        v.width = v.height = 64
+        for i in range(30):
+            c.mux(v.encode(av.VideoFrame.from_ndarray(np.zeros((64, 64, 3), np.uint8), format="rgb24")))
+        c.mux(v.encode(None))
+        for t in sound_at:
+            beep = np.full((1, core.SR // 5), 8000, np.int16)
+            f = av.AudioFrame.from_ndarray(beep, format="s16", layout="mono")
+            f.sample_rate, f.pts, f.time_base = core.SR, round(t * core.SR), Fraction(1, core.SR)
+            c.mux(a.encode(f))
+        c.mux(a.encode(None))
+
+
+@pytest.mark.parametrize("sound_at", [[0.0], [0.13], [0.5, 2.0]])
+def test_sound_keeps_its_place_when_it_starts_late_or_has_a_hole(tmp_path, sound_at):
+    _clip(tmp_path / "late.mkv", sound_at)
+    audio, _ = core.load_audio(str(tmp_path / "late.mkv"))
+    loud = np.flatnonzero(np.abs(audio) > 0.1) / core.SR
+    starts = [loud[0]] + [b for a, b in zip(loud, loud[1:]) if b - a > 0.05]
+    assert starts == pytest.approx(sound_at, abs=0.005)
 
 
 needs_example = pytest.mark.skipif(not os.path.exists(EXAMPLE), reason="example1.mov not present")

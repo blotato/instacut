@@ -84,6 +84,9 @@ read state such as `app.keep` or `video.currentTime` back with `evaluate_js`.
   stretch a word's end time (`Recognizer.words`).
 - **Recogniser start times can run early.** Starts come from the VAD. Words
   only protect their second half.
+- **The sound can start after the picture** (about 0.13 s on a phone) or have a
+  hole in it. `core.load_audio` puts silence there. Without it, every later cut
+  lands too early.
 - **The recogniser sometimes drops a word.** Retake matching is fuzzy
   (`_find_restart`, difflib). Don't make it exact.
 - **"Add some sirens" vs "Add some charts" sound alike.** That's why sound
